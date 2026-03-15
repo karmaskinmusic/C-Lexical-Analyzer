@@ -1,0 +1,17 @@
+# C++ Lexical Analyzer
+
+A lexical analyzer written in C++ that tokenizes
+source code into identifiers, keywords, numbers,
+and operators.
+
+Example input:
+
+int x = 10;
+
+Output:
+
+KEYWORD(int)
+IDENTIFIER(x)
+ASSIGN(=)
+NUMBER(10)
+SEMICOLON(;)
