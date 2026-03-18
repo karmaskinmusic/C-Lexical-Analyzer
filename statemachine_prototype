@@ -1,0 +1,196 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <cctype>
+
+using namespace std;
+
+// Token types
+enum TokenType {
+    START,
+    IDENTIFIER,
+    INTEGER,
+    FLOAT,
+    OPERATOR,
+    PUNCTUATOR,
+    UNKNOWN
+};
+
+// Function prototypes
+string getTokenName(TokenType type);
+string openFile();
+void tokenize(const string& str);
+
+// Convert enum to string
+string getTokenName(TokenType type) {
+    switch (type) {
+    case START: return "START";
+    case IDENTIFIER: return "IDENTIFIER";
+    case INTEGER: return "INTEGER";
+    case FLOAT: return "FLOAT";
+    case OPERATOR: return "OPERATOR";
+    case PUNCTUATOR: return "PUNCTUATOR";
+    case UNKNOWN: return "UNKNOWN";
+    default: return "UNDEFINED";
+    }
+}
+
+// Main
+int main() {
+    string code = openFile();
+
+    cout << "File contents:\n" << code << endl;
+
+    tokenize(code);
+
+    return 0;
+}
+
+// File reader
+string openFile() {
+    ifstream file("test.txt");
+    string line, text;
+
+    if (!file) {
+        cout << "ERROR: Could not open file.\n";
+        return "";
+    }
+
+    while (getline(file, line)) {
+        text += line + '\n';
+    }
+
+    return text;
+}
+
+// Tokenizer
+void tokenize(const string& str) {
+    int i = 0;
+    int n = str.size(); // define length
+
+    while (i < n) {
+        TokenType state = START;
+        char ch = str[i];
+
+        // Whitespace
+        if (isspace(ch)) {
+            i++;
+            continue;
+        }
+
+        // Identifier
+        if (isalpha(ch) || ch == '_') {
+            string current;
+
+            while (i < n && (isalnum(str[i]) || str[i] == '_')) {
+                current += str[i++];
+            }
+
+            state = IDENTIFIER;
+            cout << getTokenName(state) << " -> " << current << endl;
+            continue;
+        }
+
+        // Number
+        if (isdigit(ch)) {
+            string lexeme;
+            bool isFloat = false;
+
+            while (i < n && isdigit(str[i])) {
+                lexeme += str[i++];
+            }
+
+            if (i < n && str[i] == '.' &&
+                i + 1 < n && isdigit(str[i + 1])) {
+
+                isFloat = true;
+                lexeme += str[i++];
+
+                while (i < n && isdigit(str[i])) {
+                    lexeme += str[i++];
+                }
+            }
+
+            if (isFloat) state = FLOAT;
+            else state = INTEGER;
+
+            cout << getTokenName(state) << " -> " << lexeme << endl;
+            continue;
+        }
+
+        // Comments
+        if (ch == '/') {
+            if (i + 1 < n && str[i + 1] == '/') {
+                i += 2;
+                while (i < n && str[i] != '\n') i++;
+                continue;
+            }
+
+            if (i + 1 < n && str[i + 1] == '*') {
+                i += 2;
+                while (i + 1 < n && !(str[i] == '*' && str[i + 1] == '/')) {
+                    i++;
+                }
+                if (i + 1 < n) i += 2;
+                continue;
+            }
+        }
+
+        // Three-character operators
+        if (i + 2 < n) {
+            if ((str[i] == '<' && str[i + 1] == '<' && str[i + 2] == '=') ||
+                (str[i] == '>' && str[i + 1] == '>' && str[i + 2] == '=')) {
+
+                state = OPERATOR;
+                cout << getTokenName(state) << " -> "
+                    << str.substr(i, 3) << endl;
+
+                i += 3;
+                continue;
+            }
+        }
+
+        // Two-character operators
+        if (i + 1 < n) {
+            string two = str.substr(i, 2);
+
+            if (two == "==" || two == "!=" || two == "<=" || two == ">=" ||
+                two == "++" || two == "--" || two == "+=" || two == "-=" ||
+                two == "*=" || two == "/=" || two == "&&" || two == "||") {
+
+                state = OPERATOR;
+                cout << getTokenName(state) << " -> " << two << endl;
+
+                i += 2;
+                continue;
+            }
+        }
+
+        // One-character operators
+        if (ch == '+' || ch == '-' || ch == '*' || ch == '/' ||
+            ch == '%' || ch == '=' || ch == '<' || ch == '>' ||
+            ch == '!' || ch == '&' || ch == '|') {
+
+            state = OPERATOR;
+            cout << getTokenName(state) << " -> " << ch << endl;
+            i++;
+            continue;
+        }
+
+        // Punctuators
+        if (ch == '(' || ch == ')' || ch == '{' || ch == '}' ||
+            ch == '[' || ch == ']' || ch == ',' || ch == ';' ||
+            ch == ':' || ch == '.') {
+
+            state = PUNCTUATOR;
+            cout << getTokenName(state) << " -> " << ch << endl;
+            i++;
+            continue;
+        }
+
+        // Unknown
+        state = UNKNOWN;
+        cout << getTokenName(state) << " -> " << ch << endl;
+        i++;
+    }
+}
